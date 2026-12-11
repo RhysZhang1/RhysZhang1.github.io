@@ -14,20 +14,11 @@
 
 require_once __DIR__ . '/php/config.php';
 require_once __DIR__ . '/php/includes/security.php';
+require_once __DIR__ . '/php/includes/content.php';
 sendSecurityHeaders();
 
 $id   = isset($_GET['id']) ? (string) $_GET['id'] : '';
-$post = null;
-
-if ($id !== '' && preg_match('/^[a-zA-Z0-9-]{1,100}$/', $id)) {
-    $indexPath = __DIR__ . '/posts/index.json';
-    if (file_exists($indexPath)) {
-        $posts = json_decode(file_get_contents($indexPath), true) ?? [];
-        foreach ($posts as $p) {
-            if (($p['id'] ?? '') === $id) { $post = $p; break; }
-        }
-    }
-}
+$post = findPostById($id);
 
 if (!$post) {
     http_response_code(404);
@@ -89,7 +80,7 @@ if ($post) {
   <title><?php echo htmlspecialchars($title, ENT_QUOTES, 'UTF-8'); ?></title>
 
 <?php if ($jsonLd): ?>
-  <script type="application/ld+json"><?php echo json_encode($jsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?></script>
+  <script type="application/ld+json"><?php echo json_encode($jsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?></script>
 <?php endif; ?>
 <?php if ($post): ?>
   <!-- 服务端重定向到前端 hash 路由（meta refresh + JS 双保险，bot 拿到完整元数据，用户直达文章） -->

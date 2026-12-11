@@ -12,6 +12,8 @@
 
 require_once __DIR__ . '/includes/security.php';
 require_once __DIR__ . '/includes/json_store.php';
+require_once __DIR__ . '/includes/secret.php';
+require_once __DIR__ . '/includes/content.php';
 sendSecurityHeaders();
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -34,10 +36,16 @@ if ($id === '' || !preg_match('/^[a-zA-Z0-9-]{1,100}$/', $id)) {
     exit;
 }
 
+if (findPostById($id) === null) {
+    http_response_code(404);
+    echo json_encode(['error' => 'post_not_found']);
+    exit;
+}
+
 // ---- 频率限制 ----
 // 只存加盐哈希，数据文件不落原始 IP
 $ip     = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-$ipHash = hash('sha256', $ip . 'counter-rl-2026');
+$ipHash = hash('sha256', $ip . secretGet('counter_rl_salt'));
 $now    = time();
 $allowed = false;
 $rateUpdated = jsonStoreUpdate($rateLimitFile, function ($rateLimit) use ($ipHash, $now, &$allowed) {

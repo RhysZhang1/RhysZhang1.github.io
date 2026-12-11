@@ -14,16 +14,17 @@ const CONFIG = {
 };
 
 let postMeta = [];
-let postMetaEn = new Map();
 const postCache = {};
 const postCacheEn = {};
-// ===== 全文搜索索引（运行时构建，复用 postCache 的 md 缓存） =====
-const searchBody = new Map();      // id -> 剥离后的纯文本（已 normalize）
-let searchIndexPromise = null;     // 单例 Promise，避免重复 fetch
+// ===== 全文搜索索引（运行时按当前语言构建，复用 postCache 的 md 缓存） =====
+const searchBodyZh = new Map();    // id -> 剥离后的中文纯文本（已 normalize）
+const searchBodyEn = new Map();    // id -> 剥离后的英文纯文本（已 normalize）
+const searchIndexPromise = { zh: null, en: null }; // 分语言单例 Promise，避免重复 fetch
 let searchSeq = 0;                 // 递增序号，防过期结果覆盖新查询
 let pendingHighlight = null;       // 从搜索/⌘K 跳转文章时，携带的搜索词（文章渲染后高亮）
 let readingBarHandler = null;      // 当前文章的阅读进度监听器
 let tocObserver = null;            // 当前文章的目录观察器
+let revealObserver = null;         // 全局单一滚动显隐观察器
 
 // ===== Init =====
 document.addEventListener('DOMContentLoaded', async () => {
@@ -57,10 +58,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   try {
-    const [r, er] = await Promise.all([fetch('posts/index.json?v=20260908c'), fetch('posts/index.en.json?v=20260908c')]);
+    const r = await fetch('php/content_api.php?action=posts&v=20261211a');
     if (!r.ok) throw new Error('HTTP ' + r.status);
-    postMeta = await r.json();
-    if (er.ok) postMetaEn = new Map((await er.json()).map(p => [p.id, p]));
+    const data = await r.json();
+    postMeta = Array.isArray(data?.posts) ? data.posts : [];
   } catch (e) { console.warn('加载文章索引失败：', e); postMeta = []; }
 
   initRouter();
@@ -69,7 +70,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   renderSidebar();
   updateHeroStats();
   renderHomePosts();
-  renderPostList(postMeta);
+  renderPostList(visiblePosts());
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const tw = document.getElementById('heroTypewriter');
     if (tw) tw.textContent = isEnglish() ? 'Wine and osmanthus I would share—yet the young days cannot return.' : '欲买桂花同载酒，终不似，少年游'; // 静态展示，不做打字动画
@@ -81,10 +82,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
 function isEnglish() { return window.I18N?.isEnglish() || false; }
 function tr(key, vars) { return window.I18N?.t(key, vars) || key; }
-function postView(post) { return isEnglish() ? { ...post, ...(postMetaEn.get(post.id) || {}) } : post; }
+function visiblePosts() { return isEnglish() ? postMeta.filter(p => p.hasEn && p.en) : postMeta; }
+function stripFrontMatter(md) { return String(md || '').replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, ''); }
+function postView(post) { return (isEnglish() && post.hasEn && post.en) ? { ...post, ...post.en, date: post.en.date || post.date } : post; }
 function tagView(tag) {
   if (!isEnglish()) return tag;
-  const owner = postMeta.find(p => p.tags.includes(tag));
+  const owner = visiblePosts().find(p => p.tags.includes(tag)) || postMeta.find(p => p.tags.includes(tag));
   return owner ? (postView(owner).tags[owner.tags.indexOf(tag)] || tag) : tag;
 }
 function translateRoot(root) { window.I18N?.apply(root || document); }
@@ -97,6 +100,7 @@ function initLanguageToggle() {
 window.addEventListener('languagechange', () => {
   if (!document.body) return;
   renderSidebar();
+  updateHeroStats();
   renderHomePosts();
   initTagFilter(true);
   renderCmdK(document.getElementById('cmdKInput')?.value || '');
@@ -182,17 +186,19 @@ function initMathFloaters() {
 
 // ===== Sidebar =====
 function renderSidebar() {
+  const posts = visiblePosts();
   const tc = {};
-  postMeta.forEach(p => p.tags.forEach(t => { tc[t] = (tc[t] || 0) + 1; }));
+  posts.forEach(p => p.tags.forEach(t => { tc[t] = (tc[t] || 0) + 1; }));
   renderTagCloud(tc);
   renderRecentPosts();
   // Stats
-  ['statPosts','statPosts2'].forEach(id => { const e = document.getElementById(id); if (e) e.textContent = postMeta.length; });
+  ['statPosts','statPosts2'].forEach(id => { const e = document.getElementById(id); if (e) e.textContent = posts.length; });
   ['statTags','statTags2'].forEach(id => { const e = document.getElementById(id); if (e) e.textContent = Object.keys(tc).length; });
 }
 
 function updateHeroStats() {
-  const total = postMeta.reduce((sum, p) => sum + (Number(p.wordCount) || 0), 0);
+  const posts = visiblePosts();
+  const total = posts.reduce((sum, p) => sum + (isEnglish() ? (Number(p.en?.wordCount) || 0) : (Number(p.wordCount) || 0)), 0);
   const el = document.getElementById('statWords');
   if (el) el.textContent = total > 1000 ? Math.round(total / 1000) + 'k' : total;
 }
@@ -208,7 +214,7 @@ function renderTagCloud(counts) {
 
 function renderRecentPosts() {
   const el = document.getElementById('recentPostsList'); if (!el) return;
-  el.innerHTML = postMeta.slice(0, 5).map(raw => { const p = postView(raw); return `<li><a href="#post/${p.id}" title="${esc(p.title)}">${esc(p.title)}</a></li>`; }).join('') || '<li style="color:var(--text3);font-size:.78rem;">' + tr('empty') + '</li>';
+  el.innerHTML = visiblePosts().slice(0, 5).map(raw => { const p = postView(raw); return `<li><a href="#post/${p.id}" title="${esc(p.title)}">${esc(p.title)}</a></li>`; }).join('') || '<li style="color:var(--text3);font-size:.78rem;">' + tr('empty') + '</li>';
 }
 
 // ===== Router =====
@@ -250,7 +256,7 @@ function handleRoute() {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
 
   if (h === '' || h === '#home') { show('home'); active('home'); }
-  else if (h === '#blog') { show('blog'); active('blog'); resetBlogHero(); renderPostList(postMeta); }
+  else if (h === '#blog') { show('blog'); active('blog'); resetBlogHero(); renderPostList(visiblePosts()); }
   else if (h === '#timeline') { show('timeline'); active('timeline'); renderTimeline(); }
   else if (h === '#guestbook') { show('guestbook'); active('guestbook'); renderGuestbook(); }
   else if (h === '#bottle') { show('bottle'); active('bottle'); initBottle(); }
@@ -289,7 +295,7 @@ function updateMeta() {
   setMeta('meta[property="og:url"]', window.location.origin + window.location.pathname + window.location.hash);
   document.title = title;
   // og:image 必须为绝对路径，否则微信/微博/Twitter 抓取器无法识别
-  const absImage = window.location.origin + '/Pic/og-archive.png';
+  const absImage = window.location.origin + '/Pic/og-archive.jpg';
   setMeta('meta[property="og:image"]', absImage);
   setMeta('meta[name="twitter:image"]', absImage);
 }
@@ -311,8 +317,8 @@ function showTagArchive(tag) {
   show('blog');
   const ht = document.querySelector('#blog-page .page-title');
   const hd = document.querySelector('#blog-page .page-desc');
-  const filtered = postMeta.filter(p => p.tags.includes(tag));
-  const displayTag = filtered.length ? (postView(filtered[0]).tags[filtered[0].tags.indexOf(tag)] || tag) : tag;
+  const filtered = visiblePosts().filter(p => p.tags.includes(tag));
+  const displayTag = filtered.length ? (postView(filtered[0]).tags[filtered[0].tags.indexOf(tag)] || tag) : tagView(tag);
   if (ht) ht.innerHTML = ic('tag') + esc(displayTag);
   if (hd) hd.innerHTML = isEnglish()
     ? filtered.length + ' posts · <a href="#blog" style="color:var(--accent);text-decoration:underline">← All tags</a>'
@@ -332,12 +338,17 @@ async function showPost(id) {
   document.getElementById('post-page')?.classList.add('active');
   c.innerHTML = '<div style="max-width:720px;margin:0 auto;padding:2rem 0;">' + Array(8).fill('<div class="skeleton"></div>').join('') + '</div>';
   if (!meta) { c.innerHTML = '<div class="empty-state"><span class="empty-state-icon">' + ic('book') + '</span><p>' + tr('postNotFound') + '</p></div>'; return; }
+  if (isEnglish() && (!sourceMeta.hasEn || !sourceMeta.en)) {
+    c.innerHTML = `<div class="empty-state"><span class="empty-state-icon">${ic('book')}</span><p>${esc(tr('noEnglishVersion'))}</p><div style="display:flex;gap:.75rem;justify-content:center;flex-wrap:wrap;margin-top:1.25rem;"><button type="button" class="btn btn-primary" id="switchLangToZhBtn">${esc(tr('switchToChinese'))}</button><a href="#blog" class="btn btn-outline" data-page="blog">${esc(tr('backToPosts'))}</a></div></div>`;
+    document.getElementById('switchLangToZhBtn')?.addEventListener('click', () => window.I18N?.setLanguage('zh'));
+    return;
+  }
   try {
-    if (!postCache[id]) { const r = await fetch('posts/' + sourceMeta.filename); if (!r.ok) throw new Error(); postCache[id] = await r.text(); updateHeroStats(); }
+    if (!postCache[id]) { const r = await fetch('posts/' + sourceMeta.filename); if (!r.ok) throw new Error(); postCache[id] = stripFrontMatter(await r.text()); updateHeroStats(); }
     if (isEnglish() && !postCacheEn[id]) {
       const er = await fetch('posts/en/' + sourceMeta.filename);
       if (!er.ok) throw new Error('English translation unavailable');
-      postCacheEn[id] = await er.text();
+      postCacheEn[id] = stripFrontMatter(await er.text());
     }
     const markdownReady = typeof marked !== 'undefined' && typeof marked.parse === 'function';
     const html = markdownReady ? marked.parse(postCache[id], { breaks: true }) : '';
@@ -363,12 +374,13 @@ async function showPost(id) {
       <div class="post-footer-actions"><a href="#blog" class="btn btn-outline">${tr('backToPosts')}</a></div>
       <div id="giscus-container" class="giscus-section"></div></div>`;
 
-    if (id === 'titan-hymns') await enhanceTitanHymns(c);
+    const isTitan = sourceMeta.type === 'titan-hymns' || id === 'titan-hymns';
+    if (isTitan) await enhanceTitanHymns(c, sourceMeta.atlas || 'titan-hymns.json');
 
     // === TOC: heading IDs + rebuild layout with sidebar ===
     const hCounts = {};
     const headingRoot = isEnglish() ? c.querySelector('.article-language-en') : c.querySelector('.post-article-body');
-    const headings = id === 'titan-hymns' ? [] : (headingRoot ? headingRoot.querySelectorAll('h2, h3') : []);
+    const headings = isTitan ? [] : (headingRoot ? headingRoot.querySelectorAll('h2, h3') : []);
     headings.forEach(h => {
       let slug = slugify(h.textContent);
       if (hCounts[slug] !== undefined) { hCounts[slug]++; slug += '-' + hCounts[slug]; }
@@ -410,9 +422,10 @@ async function showPost(id) {
   } catch (e) { console.warn('加载文章失败：', e); c.innerHTML = '<div class="empty-state"><span class="empty-state-icon">' + ic('x') + '</span><p>' + tr('loadFailed') + '</p></div>'; }
 }
 
-async function enhanceTitanHymns(article) {
+async function enhanceTitanHymns(article, atlasFile = 'titan-hymns.json') {
   try {
-    const response = await fetch('posts/titan-hymns.json?v=20260908c');
+    const safeAtlas = String(atlasFile || 'titan-hymns.json').replace(/[^a-zA-Z0-9._-]/g, '');
+    const response = await fetch('posts/' + (safeAtlas || 'titan-hymns.json') + '?v=20261211a');
     if (!response.ok) throw new Error('HTTP ' + response.status);
     const data = await response.json();
     const root = article.querySelector(isEnglish() ? '.article-language-zh' : '.post-article-body');
@@ -845,7 +858,7 @@ function loadGiscus(term) {
 // ===== Home & List =====
 function renderHomePosts() {
   const g = document.getElementById('homePostGrid'); if (!g) return;
-  g.innerHTML = postMeta.slice(0, 7).map((raw, i) => {
+  g.innerHTML = visiblePosts().slice(0, 7).map((raw, i) => {
     const p = postView(raw);
     const feat = i === 0;
     return `<article class="post-card${feat ? ' featured' : ''} reveal" data-post-id="${p.id}">
@@ -877,7 +890,7 @@ function renderPostList(posts) {
 // ===== 全文搜索 =====
 function stripMarkdown(src) {
   // 排除 frontmatter 与 fenced code（散文/诗词站点搜正文更干净）
-  let s = String(src || '').replace(/^---[\s\S]*?---/, '');
+  let s = stripFrontMatter(src);
   s = s.replace(/```[\s\S]*?```/g, ' ');
   s = s.replace(/`([^`]*)`/g, '$1');
   s = s.replace(/!\[[^\]]*\]\([^)]*\)/g, ' ');
@@ -902,33 +915,44 @@ function escapeRegex(s) {
   return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 async function ensureSearchIndex() {
+  const lang = isEnglish() ? 'en' : 'zh';
+  const posts = visiblePosts();
+  const bodyMap = lang === 'en' ? searchBodyEn : searchBodyZh;
   // postMeta 可能晚于首次搜索才加载完，索引不完整时重建
-  if (searchIndexPromise && postMeta.length && searchBody.size < postMeta.length) searchIndexPromise = null;
-  if (searchIndexPromise) return searchIndexPromise;
-  searchIndexPromise = (async () => {
-    await Promise.all(postMeta.map(async p => {
-      if (!postCache[p.id]) {
-        const r = await fetch('posts/' + p.filename);
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        postCache[p.id] = await r.text();
+  if (searchIndexPromise[lang] && posts.length && bodyMap.size < posts.length) searchIndexPromise[lang] = null;
+  if (searchIndexPromise[lang]) return searchIndexPromise[lang];
+  searchIndexPromise[lang] = (async () => {
+    await Promise.all(posts.map(async p => {
+      if (lang === 'en') {
+        if (!postCacheEn[p.id]) {
+          const er = await fetch('posts/en/' + p.filename);
+          if (!er.ok) throw new Error('HTTP ' + er.status);
+          postCacheEn[p.id] = stripFrontMatter(await er.text());
+        }
+        bodyMap.set(p.id, stripMarkdown(postCacheEn[p.id]));
+      } else {
+        if (!postCache[p.id]) {
+          const r = await fetch('posts/' + p.filename);
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          postCache[p.id] = stripFrontMatter(await r.text());
+        }
+        bodyMap.set(p.id, stripMarkdown(postCache[p.id]));
       }
-      if (!postCacheEn[p.id]) {
-        const er = await fetch('posts/en/' + p.filename);
-        if (er.ok) postCacheEn[p.id] = await er.text();
-      }
-      searchBody.set(p.id, stripMarkdown(postCache[p.id] + '\n' + (postCacheEn[p.id] || '')));
     }));
     updateHeroStats();
   })();
-  try { await searchIndexPromise; } catch (e) { searchIndexPromise = null; throw e; }
+  try { await searchIndexPromise[lang]; } catch (e) { searchIndexPromise[lang] = null; throw e; }
 }
 function searchPosts(q) {
   const tokens = normalize(q).split(/\s+/).filter(Boolean);
   if (!tokens.length) return Promise.resolve([]);
+  const lang = isEnglish() ? 'en' : 'zh';
+  const posts = visiblePosts();
+  const bodyMap = lang === 'en' ? searchBodyEn : searchBodyZh;
   return ensureSearchIndex().then(() => {
     const results = [];
-    postMeta.forEach(p => {
-      const body = searchBody.get(p.id) || '';
+    posts.forEach(p => {
+      const body = bodyMap.get(p.id) || '';
       const view = postView(p);
       const titleN = normalize(p.title + ' ' + view.title);
       const tagN = (p.tags.join(' ') + ' ' + view.tags.join(' ')).toLowerCase();
@@ -946,7 +970,7 @@ function searchPosts(q) {
       });
       if (score > 0) {
         results.push({
-          id: p.id, title: view.title, date: p.date, tags: view.tags, score,
+          id: p.id, title: view.title, date: view.date, tags: view.tags, score,
           snippet: buildSnippet(body, tokens),
           fields: [...new Set(fields)],
         });
@@ -1043,7 +1067,7 @@ function initSearch() {
       // 有正文搜索词时隐藏网格，避免与面板空态重复；无词时恢复
       if (list) list.style.display = q ? 'none' : '';
       if (!q) {
-        renderPostList(postMeta.filter(p => tag === 'all' || p.tags.includes(tag)));
+        renderPostList(visiblePosts().filter(p => tag === 'all' || p.tags.includes(tag)));
       }
       // 正文全文搜索面板（seq 防过期覆盖）
       const seq = ++searchSeq;
@@ -1066,7 +1090,7 @@ function initSearch() {
   });
 }
 function initTagFilter() {
-  const all = new Set(); postMeta.forEach(p => p.tags.forEach(t => all.add(t)));
+  const all = new Set(); visiblePosts().forEach(p => p.tags.forEach(t => all.add(t)));
   const fc = document.getElementById('tagFilter'); if (!fc) return;
   fc.innerHTML = ['all', ...[...all].sort()].map(t => `<button class="tag-btn${t === 'all' ? ' active' : ''}" data-tag="${t}">${t === 'all' ? ic('tag') + tr('all') : esc(tagView(t))}</button>`).join('');
   if (fc.dataset.bound) return;
@@ -1103,7 +1127,10 @@ async function renderTimeline() {
   const c = document.getElementById('timelineContainer'); if (!c) return;
   c.innerHTML = '<div class="skeleton" style="height:200px;"></div>';
   try {
-    const r = await fetch(isEnglish() ? 'data/timeline.en.json' : 'data/timeline.json'); const entries = await r.json();
+    const r = await fetch(`php/content_api.php?action=timeline&lang=${isEnglish() ? 'en' : 'zh'}&v=20261211a`);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+    const entries = Array.isArray(data?.items) ? data.items : [];
     if (!entries.length) { c.innerHTML = '<div class="empty-state"><span class="empty-state-icon">' + ic('clock') + '</span><p>' + tr('noUpdates') + '</p></div>'; return; }
     const lbl = isEnglish()
       ? { post: ic('book') + 'Post', github: ic('github') + 'GitHub', milestone: ic('flag') + 'Milestone', note: ic('pen') + 'Note' }
@@ -1159,19 +1186,24 @@ function initial(name) {
 
 // ===== Reveal =====
 function initReveal() {
-  document.querySelectorAll('.reveal').forEach(el => {
-    const ob = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) {
+  if (!revealObserver) {
+    revealObserver = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (!e.isIntersecting) return;
+        const el = e.target;
         const parent = el.parentElement;
         const siblings = parent ? Array.from(parent.children) : [el];
-        const idx = Math.min(siblings.indexOf(el), 8);
+        const idx = Math.min(Math.max(0, siblings.indexOf(el)), 8);
         el.style.transitionDelay = (idx * 55) + 'ms';
         el.classList.add('visible');
-        ob.disconnect();
+        revealObserver.unobserve(el);
         setTimeout(() => { el.style.transitionDelay = ''; }, 650);
-      }
+      });
     }, { threshold: .08, rootMargin: '0px 0px -30px 0px' });
-    ob.observe(el);
+  }
+  document.querySelectorAll('.reveal:not(.visible):not([data-reveal-bound])').forEach(el => {
+    el.dataset.revealBound = '1';
+    revealObserver.observe(el);
   });
 }
 
@@ -1205,12 +1237,24 @@ function initCursor() {
   const dot = document.getElementById('cursorDot');
   const ring = document.getElementById('cursorRing');
   if (!dot || !ring) return;
-  let mx = -100, my = -100, rx = -100, ry = -100, shown = false;
+  let mx = -100, my = -100, rx = -100, ry = -100, shown = false, rafId = 0;
+  function animateRing() {
+    rx += (mx - rx) * 0.15;
+    ry += (my - ry) * 0.15;
+    ring.style.transform = 'translate3d(' + rx + 'px,' + ry + 'px,0) translate(-50%,-50%)';
+    if (Math.abs(mx - rx) > 0.1 || Math.abs(my - ry) > 0.1) {
+      rafId = requestAnimationFrame(animateRing);
+    } else {
+      rx = mx; ry = my;
+      ring.style.transform = 'translate3d(' + rx + 'px,' + ry + 'px,0) translate(-50%,-50%)';
+      rafId = 0;
+    }
+  }
   document.addEventListener('mousemove', e => {
     mx = e.clientX; my = e.clientY;
-    dot.style.left = (mx - 4) + 'px';
-    dot.style.top = (my - 4) + 'px';
-    if (!shown) { shown = true; dot.classList.add('on'); ring.classList.add('on'); }
+    dot.style.transform = 'translate3d(' + mx + 'px,' + my + 'px,0) translate(-50%,-50%)';
+    if (!shown) { shown = true; rx = mx; ry = my; dot.classList.add('on'); ring.classList.add('on'); }
+    if (!rafId) rafId = requestAnimationFrame(animateRing);
   });
   // 悬停可交互元素时光环放大（金色描边）
   document.addEventListener('mouseover', e => {
@@ -1219,13 +1263,6 @@ function initCursor() {
   document.addEventListener('mouseout', e => {
     if (e.target.closest('a, button, [data-page], .post-card, .related-card, .tag-btn, .cmd-item, .nav-link')) ring.classList.remove('grow');
   });
-  (function animateRing() {
-    rx += (mx - rx) * 0.15;
-    ry += (my - ry) * 0.15;
-    ring.style.left = (rx - 18) + 'px';
-    ring.style.top = (ry - 18) + 'px';
-    requestAnimationFrame(animateRing);
-  })();
 }
 
 // ===== Hero 视差（粒子层随鼠标移动） =====
@@ -1688,9 +1725,10 @@ function initScrollspy() {
   headings.forEach(h => tocObserver.observe(h));
 }
 function getRelatedPosts(currentId, limit) {
-  const current = postMeta.find(p => p.id === currentId);
+  const posts = visiblePosts();
+  const current = posts.find(p => p.id === currentId);
   if (!current || !current.tags || !current.tags.length) return [];
-  return postMeta.filter(p => p.id !== currentId).map(p => ({ ...p, sharedCount: p.tags.filter(t => current.tags.includes(t)).length })).filter(p => p.sharedCount > 0).sort((a, b) => b.sharedCount - a.sharedCount).slice(0, limit);
+  return posts.filter(p => p.id !== currentId).map(p => ({ ...p, sharedCount: p.tags.filter(t => current.tags.includes(t)).length })).filter(p => p.sharedCount > 0).sort((a, b) => b.sharedCount - a.sharedCount).slice(0, limit);
 }
 function renderRelatedPosts(posts, currentTags) {
   if (!posts.length) return '';

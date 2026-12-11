@@ -1,3 +1,11 @@
+---
+title: 远方之诗
+summary: If Your Long Journey 与 Dylan Thomas 名作《不要温和地走进那个良夜》中英对照。
+date: 2026-07-24
+tags: [诗歌, 翻译]
+order: 9
+---
+
 # 远方之诗
 
 ## If Your Long Journey — 若你旅途漫长

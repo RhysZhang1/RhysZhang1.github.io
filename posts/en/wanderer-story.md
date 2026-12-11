@@ -1,3 +1,9 @@
+---
+title: "Wanderer: From Puppet to a Life of His Own"
+summary: "The complete story of Scaramouche and the Wanderer: from the puppet in Shakkei Pavilion to the kabukimono of Tatarasuna, from Fatui Harbinger to a soul who finally found his own place in the world."
+tags: [Genshin Impact, Character, Story]
+---
+
 # Wanderer: From Puppet to a Life of His Own
 
 ## Origins

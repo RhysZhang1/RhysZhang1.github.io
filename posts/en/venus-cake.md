@@ -1,3 +1,9 @@
+---
+title: Big Sister Venus's Chocolate Cake
+summary: The most important ingredient in cooking is not flavor, but the feeling you hope to share with someone.
+tags: [Story, Slice of Life]
+---
+
 # Big Sister Venus's Chocolate Cake
 
 "Chocolate cake... I tried... making one..." Big Sister Venus's voice trembled. The tips of her ears were so red they looked ready to bleed.

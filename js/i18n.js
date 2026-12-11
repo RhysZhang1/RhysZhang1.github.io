@@ -23,6 +23,8 @@
     collapse: { zh: '▲ 折叠', en: '▲ Collapse' },
     noPosts: { zh: '没有找到匹配的文章', en: 'No matching posts found' },
     postNotFound: { zh: '文章未找到', en: 'Post not found' },
+    noEnglishVersion: { zh: '这篇文章暂无英文版本', en: 'This post does not have an English edition yet.' },
+    switchToChinese: { zh: '切换到中文阅读', en: 'Switch to Chinese to read' },
     loadFailed: { zh: '加载失败', en: 'Failed to load' },
     loadingSearch: { zh: '正在搜索全部文章…', en: 'Searching all posts…' },
     searchFailed: { zh: '搜索失败，请稍后重试', en: 'Search failed. Please try again later.' },

@@ -264,7 +264,13 @@
       s.src = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js';
       s.onload = function () {
         if (window.pdfjsLib) {
-          window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+          var workerUrl = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+          try {
+            var blob = new Blob(["importScripts('" + workerUrl + "');"], { type: 'application/javascript' });
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(blob);
+          } catch (e) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
+          }
           pdfLoaded = true; pdfLibPromise = null; resolve();
         } else {
           pdfLibPromise = null; reject(new Error('pdf 组件不可用'));

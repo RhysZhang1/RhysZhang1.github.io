@@ -154,8 +154,8 @@ input:focus-visible, textarea:focus-visible { outline: none; }
 }
 
 /* 光标 */
-.cursor-dot { position: fixed; z-index: 9999; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-gold); box-shadow: 0 0 14px rgba(214,184,120,.7); pointer-events: none; opacity: 0; }
-.cursor-ring { position: fixed; z-index: 9997; width: 38px; height: 38px; border: 1px solid rgba(214,184,120,.42); border-radius: 50%; pointer-events: none; opacity: 0; transition: width var(--t), height var(--t), opacity var(--t), border-color var(--t); }
+.cursor-dot { position: fixed; top: 0; left: 0; z-index: 9999; width: 6px; height: 6px; border-radius: 50%; background: var(--accent-gold); box-shadow: 0 0 14px rgba(214,184,120,.7); pointer-events: none; opacity: 0; will-change: transform; }
+.cursor-ring { position: fixed; top: 0; left: 0; z-index: 9997; width: 38px; height: 38px; border: 1px solid rgba(214,184,120,.42); border-radius: 50%; pointer-events: none; opacity: 0; will-change: transform; transition: width var(--t), height var(--t), opacity var(--t), border-color var(--t); }
 .cursor-dot.on, .cursor-ring.on { opacity: 1; }
 .cursor-ring.grow { width: 58px; height: 58px; border-color: rgba(135,191,195,.55); }
 

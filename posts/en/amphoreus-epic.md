@@ -1,3 +1,9 @@
+---
+title: "Amphoreus: The Golden Epic"
+summary: A wager, deicide, and a lie vast enough to cover the heavens—the heroic epic of Amphoreus's Chrysos Heirs.
+tags: ["Honkai: Star Rail", Story]
+---
+
 # Amphoreus: The Golden Epic
 
 ## The Wager

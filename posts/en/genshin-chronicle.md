@@ -1,3 +1,9 @@
+---
+title: "Genshin Impact Chronicle: From Mondstadt to Snezhnaya"
+summary: A complete chronicle of Genshin Impact, from Version 1.0 through Song of the Welkin Moon and onward to Snezhnaya.
+tags: [Genshin Impact, Games]
+---
+
 # Genshin Impact Chronicle: From Mondstadt to Snezhnaya
 
 ## Version Overview

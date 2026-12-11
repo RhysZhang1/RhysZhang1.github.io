@@ -1,3 +1,9 @@
+---
+title: The Forest Will Remember Everything
+summary: May you grow up well, yielding neither to wind nor rain—the forest will remember everything.
+tags: [Genshin Impact, Prose]
+---
+
 # The Forest Will Remember Everything
 
 Grow up strong and well.

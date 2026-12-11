@@ -1,3 +1,9 @@
+---
+title: Hymns to Divinity
+summary: "A hymn to Senadina and the seven-day declaration of creation in \"The First Cause.\""
+tags: ["Honkai: Star Rail", Poetry]
+---
+
 # Hymns to Divinity
 
 ## Hymn to Senadina

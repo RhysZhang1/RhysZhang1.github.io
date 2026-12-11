@@ -1,3 +1,9 @@
+---
+title: "Genius Society #79: Calderon Chadwick"
+summary: The creator of the Imaginary Implosion Pulse, and a genius who spent two Amber Eras seeking atonement.
+tags: ["Honkai: Star Rail", Character]
+---
+
 # Genius Society #79: Calderon Chadwick
 
 ## First Meeting: The Old Man in a Dream

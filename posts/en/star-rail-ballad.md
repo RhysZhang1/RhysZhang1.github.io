@@ -1,3 +1,9 @@
+---
+title: Songs of the Star Rail
+summary: An ode to the stars and a song for the Astral Express, paying tribute to every character along the journey.
+tags: ["Honkai: Star Rail", Lyrics]
+---
+
 # Songs of the Star Rail
 
 ## Imitation

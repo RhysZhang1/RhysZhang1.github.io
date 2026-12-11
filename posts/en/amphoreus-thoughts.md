@@ -1,3 +1,9 @@
+---
+title: Reflections on the Amphoreus Story
+summary: "Live reactions from my journey through Amphoreus: Cipher, Aglaea, Hyacine… every chapter hit me right in the heart."
+tags: ["Honkai: Star Rail", Plot]
+---
+
 # Reflections on the Amphoreus Story
 
 > Note: These are my unfiltered, real-time reactions while playing through the Amphoreus Trailblaze Missions in *Honkai: Star Rail*. Major spoilers and an abundance of emoticons follow, preserved in all their original sincerity.

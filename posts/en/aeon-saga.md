@@ -1,3 +1,9 @@
+---
+title: "A Galactic Lament of Aeons: Elation, Destruction, and Trailblaze"
+summary: Aha, the Aeon of Elation, watches Akivili in secret; Nanook, the Aeon of Destruction, watches Aha. The cycle endures for three million years—until someone breaks it.
+tags: ["Honkai: Star Rail", Fan Work, Story]
+---
+
 # A Galactic Lament of Aeons: Elation, Destruction, and Trailblaze
 
 Every day, Aha the Elation secretly watched Akivili the Trailblaze.

@@ -1,3 +1,9 @@
+---
+title: Scattered Fragments
+summary: Fragments gathered from distant places—Lauma, a Fatui tea party, Caesar's promise, and an ode to Natlan's flame.
+tags: ["Honkai: Star Rail", Genshin Impact]
+---
+
 # Scattered Fragments
 
 ## Lauma

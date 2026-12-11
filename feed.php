@@ -5,15 +5,12 @@
 
 require_once __DIR__ . '/php/config.php';
 require_once __DIR__ . '/php/includes/security.php';
+require_once __DIR__ . '/php/includes/content.php';
 sendSecurityHeaders();
 
 header('Content-Type: application/rss+xml; charset=utf-8');
 
-$posts = [];
-$indexPath = __DIR__ . '/posts/index.json';
-if (file_exists($indexPath)) {
-    $posts = json_decode(file_get_contents($indexPath), true) ?? [];
-}
+$posts = loadAllPosts();
 
 echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
 ?>

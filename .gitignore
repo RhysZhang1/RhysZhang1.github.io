@@ -26,6 +26,9 @@ books/*.txt
 .DS_Store
 Thumbs.db
 
+# 本地备份归档
+/backups/
+
 # 编辑器 / IDE
 .idea/
 .vscode/

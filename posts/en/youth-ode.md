@@ -1,3 +1,9 @@
+---
+title: Ode to Youth
+summary: May you chase your dream for thirty thousand miles; may your sword stand against a million. A young heart should be fierce as a tiger and wolf.
+tags: [Poetry, Youth]
+---
+
 # Ode to Youth
 
 ## The Swordsman

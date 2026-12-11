@@ -1,3 +1,9 @@
+---
+title: Poems from Afar
+summary: "Bilingual editions of \"If Your Long Journey\" and Dylan Thomas's \"Do Not Go Gentle into That Good Night.\""
+tags: [Poetry, Translation]
+---
+
 # Poems from Afar
 
 ## If Your Long Journey

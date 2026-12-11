@@ -18,7 +18,7 @@ $id       = $_GET['book'] ?? '';
 $pos      = isset($_GET['pos']) ? (int) $_GET['pos'] : 0;
 if ($pos < 0) $pos = 0;
 
-// ---- 从 index.json 查找书籍（仅允许 txt） ----
+// ---- 从 index.json 查找书籍（仅允许 txt），未登记时回退扫描 books/<id>.txt ----
 $file = null;
 if (file_exists($booksDir . '/index.json')) {
     $books = json_decode(file_get_contents($booksDir . '/index.json'), true) ?? [];
@@ -27,6 +27,14 @@ if (file_exists($booksDir . '/index.json')) {
             $file = $b['file'] ?? null;
             break;
         }
+    }
+}
+if ($file === null && $id !== '' && preg_match('/^[a-zA-Z0-9._-]+$/', $id)) {
+    $candidate = $booksDir . '/' . $id . '.txt';
+    $realDir   = realpath($booksDir);
+    $realFile  = realpath($candidate);
+    if ($realDir !== false && $realFile !== false && str_starts_with($realFile, $realDir . DIRECTORY_SEPARATOR) && is_file($realFile)) {
+        $file = $id . '.txt';
     }
 }
 

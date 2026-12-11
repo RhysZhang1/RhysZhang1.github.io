@@ -79,7 +79,7 @@ function fileIcon($ext) {
   <meta name="theme-color" content="#090b10">
   <link rel="icon" href="/Pic/icon.jpg" type="image/jpeg">
   <title>下载中心 — <?php echo htmlspecialchars(SITE_NAME, ENT_QUOTES, 'UTF-8'); ?></title>
-  <link rel="stylesheet" href="css/style.css?v=20260920a">
+  <link rel="stylesheet" href="css/style.css?v=20261211a">
   <!-- 字体：googleapis/gstatic 大陆不可达，使用 fonts.loli.net 镜像（CSP 中两者都保留） -->
   <link rel="preconnect" href="https://fonts.loli.net">
   <link rel="preconnect" href="https://gstatic.loli.net" crossorigin>
@@ -102,6 +102,7 @@ function fileIcon($ext) {
     <symbol id="i-bottle" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2h6"/><path d="M10 2v3.6c0 .8-.5 1.5-1.2 1.9C7.2 8.5 6 10.3 6 12.4V19a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-6.6c0-2.1-1.2-3.9-2.8-4.9a2.3 2.3 0 0 1-1.2-1.9V2"/></g></symbol>
     <symbol id="i-user" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></g></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></g></symbol>
+    <symbol id="i-rss" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1"/></g></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></g></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></symbol>
   </svg>
@@ -119,6 +120,7 @@ function fileIcon($ext) {
         <a href="/#guestbook" class="nav-link">留言</a>
         <a href="/#bottle" class="nav-link">漂流瓶</a>
         <a href="/#about" class="nav-link">关于</a>
+        <a href="/#wanderer" class="nav-link nav-wanderer">阿帽</a>
         <a href="download.php" class="nav-link active">下载</a>
         <a href="reader.php" class="nav-link">阅读</a>
       </nav>
@@ -235,6 +237,7 @@ function fileIcon($ext) {
         <a href="/#guestbook">留言</a>
         <a href="/#bottle">漂流瓶</a>
         <a href="/#about">关于</a>
+        <a href="/#wanderer">阿帽</a>
         <a href="download.php">下载</a>
         <a href="reader.php">阅读</a>
         <a href="/feed.php" target="_blank" rel="noopener"><svg class="ic"><use href="#i-rss"/></svg>RSS</a>
@@ -248,7 +251,7 @@ function fileIcon($ext) {
 
   <button id="backToTop" class="back-to-top" aria-label="回到顶部">↑</button>
 
-  <script src="js/i18n.js?v=20260920b"></script>
+  <script src="js/i18n.js?v=20261211a"></script>
   <script>
     (function() {
       function syncPageTitle() {
@@ -300,25 +303,30 @@ function fileIcon($ext) {
         });
       }
 
-      // 鼠标效果（示例.html 风）：圆点即时跟随 + 光环缓动拖尾
+      // 鼠标效果：圆点即时跟随 + 光环缓动拖尾（transform 合成层，静止时停止 rAF）
       if (window.matchMedia('(hover:hover) and (pointer:fine)').matches) {
         var dot = document.getElementById('cursorDot');
         var ring = document.getElementById('cursorRing');
         if (dot && ring) {
-          var mx = -100, my = -100, rx = -100, ry = -100, shown = false;
-          document.addEventListener('mousemove', function(e) {
-            mx = e.clientX; my = e.clientY;
-            dot.style.left = (mx - 4) + 'px';
-            dot.style.top = (my - 4) + 'px';
-            if (!shown) { shown = true; dot.classList.add('on'); ring.classList.add('on'); }
-          });
-          (function loop() {
+          var mx = -100, my = -100, rx = -100, ry = -100, shown = false, rafId = 0;
+          function loop() {
             rx += (mx - rx) * 0.15;
             ry += (my - ry) * 0.15;
-            ring.style.left = (rx - 18) + 'px';
-            ring.style.top = (ry - 18) + 'px';
-            requestAnimationFrame(loop);
-          })();
+            ring.style.transform = 'translate3d(' + rx + 'px,' + ry + 'px,0) translate(-50%,-50%)';
+            if (Math.abs(mx - rx) > 0.1 || Math.abs(my - ry) > 0.1) {
+              rafId = requestAnimationFrame(loop);
+            } else {
+              rx = mx; ry = my;
+              ring.style.transform = 'translate3d(' + rx + 'px,' + ry + 'px,0) translate(-50%,-50%)';
+              rafId = 0;
+            }
+          }
+          document.addEventListener('mousemove', function(e) {
+            mx = e.clientX; my = e.clientY;
+            dot.style.transform = 'translate3d(' + mx + 'px,' + my + 'px,0) translate(-50%,-50%)';
+            if (!shown) { shown = true; rx = mx; ry = my; dot.classList.add('on'); ring.classList.add('on'); }
+            if (!rafId) rafId = requestAnimationFrame(loop);
+          });
         }
       }
     })();

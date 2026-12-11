@@ -5,26 +5,18 @@
 
 require_once __DIR__ . '/php/config.php';
 require_once __DIR__ . '/php/includes/security.php';
+require_once __DIR__ . '/php/includes/content.php';
 sendSecurityHeaders();
 
 header('Content-Type: application/xml; charset=utf-8');
 
-$posts = [];
-$indexPath = __DIR__ . '/posts/index.json';
-if (file_exists($indexPath)) {
-    $posts = json_decode(file_get_contents($indexPath), true) ?? [];
-}
+$posts = loadAllPosts();
 
 echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
 echo '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
 
 $pages = [
     ['loc' => SITE_URL . '/',               'priority' => '1.0', 'freq' => 'daily'],
-    ['loc' => SITE_URL . '/#blog',           'priority' => '0.8', 'freq' => 'daily'],
-    ['loc' => SITE_URL . '/#timeline',       'priority' => '0.5', 'freq' => 'weekly'],
-    ['loc' => SITE_URL . '/#guestbook',      'priority' => '0.5', 'freq' => 'weekly'],
-    ['loc' => SITE_URL . '/#bottle',         'priority' => '0.6', 'freq' => 'daily'],
-    ['loc' => SITE_URL . '/#about',          'priority' => '0.5', 'freq' => 'monthly'],
     ['loc' => SITE_URL . '/download.php',    'priority' => '0.4', 'freq' => 'monthly'],
     ['loc' => SITE_URL . '/reader.php',      'priority' => '0.4', 'freq' => 'weekly'],
 ];

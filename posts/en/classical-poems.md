@@ -1,3 +1,9 @@
+---
+title: Two Classical Chinese Poems
+summary: "Liu Guo's \"Tangduoling\" and Jiang Jie's \"Plum Blossom Prelude: Snowbound at Jingxi.\""
+tags: [Poetry, Literature]
+---
+
 # Two Classical Chinese Poems
 
 ## To the Tune of Tangduoling — Liu Guo
